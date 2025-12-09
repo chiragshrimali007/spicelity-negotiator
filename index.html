@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spicelity - Spice Deal Negotiator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+
+    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md text-center">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Spice Deal Negotiator</h1>
+        <form id="negotiation-form" class="flex flex-col gap-4">
+            <input type="text" id="spice_type" name="spice_type" placeholder="Enter Spice Type (e.g., Cumin)" class="p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+            <input type="number" id="customer_offer" name="customer_offer" placeholder="Enter Your Offer Price" step="0.01" class="p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+            <button type="submit" class="bg-blue-500 text-white p-3 rounded-md font-semibold hover:bg-blue-600 transition-colors">Negotiate</button>
+        </form>
+        
+        <div id="loader" class="hidden mt-6 animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+        
+        <div id="result-display" class="hidden mt-6 p-4 rounded-md bg-gray-50 text-left whitespace-pre-wrap break-words border-l-4"></div>
+    </div>
+
+    <script>
+        document.getElementById('negotiation-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const form = event.target;
+            const spiceType = form.elements['spice_type'].value;
+            const customerOffer = parseFloat(form.elements['customer_offer'].value);
+
+            const resultDisplay = document.getElementById('result-display');
+            const loader = document.getElementById('loader');
+
+            // Show loader and hide previous result
+            loader.classList.remove('hidden');
+            resultDisplay.classList.add('hidden');
+            resultDisplay.classList.remove('border-red-500', 'text-red-600');
+            resultDisplay.classList.add('border-blue-500');
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/negotiate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        spice_type: spiceType,
+                        customer_offer: customerOffer
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                resultDisplay.textContent = data.negotiation_response;
+
+            } catch (error) {
+                console.error('Fetch error:', error);
+                resultDisplay.textContent = `Error: ${error.message}`;
+                resultDisplay.classList.remove('border-blue-500');
+                resultDisplay.classList.add('border-red-500', 'text-red-600');
+            } finally {
+                // Hide loader and show result
+                loader.classList.add('hidden');
+                resultDisplay.classList.remove('hidden');
+            }
+        });
+    </script>
+
+</body>
+</html>
